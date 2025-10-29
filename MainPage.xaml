@@ -1,0 +1,119 @@
+﻿<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             x:Class="MauiSsoTestApp.MainPage"
+             Title="SSO Service Client">
+
+    <ScrollView>
+        <VerticalStackLayout Padding="30,0" Spacing="20">
+
+            <Label 
+                Text="SSO Service Client"
+                FontSize="32"
+                FontAttributes="Bold"
+                HorizontalOptions="Center" 
+                Margin="0,40,0,20"/>
+
+            <!-- Service Connection Status -->
+            <Frame BorderColor="LightGray" CornerRadius="10" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Service Status" FontSize="18" FontAttributes="Bold"/>
+                    <Label x:Name="ServiceStatusLabel" Text="Not Connected" FontSize="14"/>
+
+                    <HorizontalStackLayout Spacing="10" Margin="0,10,0,0">
+                        <Button 
+                            x:Name="ConnectButton"
+                            Text="Connect to Service"
+                            Clicked="OnConnectClicked"
+                            HorizontalOptions="FillAndExpand"
+                            BackgroundColor="#0078D4"
+                            TextColor="White"/>
+
+                        <Button 
+                            x:Name="DisconnectButton"
+                            Text="Disconnect"
+                            Clicked="OnDisconnectClicked"
+                            HorizontalOptions="FillAndExpand"
+                            BackgroundColor="#605E5C"
+                            TextColor="White"
+                            IsEnabled="False"/>
+                    </HorizontalStackLayout>
+                </VerticalStackLayout>
+            </Frame>
+
+            <!-- Authentication Actions -->
+            <Frame BorderColor="LightGray" CornerRadius="10" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Authentication" FontSize="18" FontAttributes="Bold"/>
+
+                    <Button 
+                        x:Name="LoginButton"
+                        Text="Perform Login (One-time)"
+                        Clicked="OnLoginClicked"
+                        BackgroundColor="#107C10"
+                        TextColor="White"
+                        HeightRequest="50"/>
+
+                    <Label 
+                        Text="Note: Login only needs to be done once. After that, the service maintains the tokens."
+                        FontSize="12"
+                        TextColor="Gray"
+                        Margin="0,0,0,10"/>
+                </VerticalStackLayout>
+            </Frame>
+
+            <!-- Token Operations -->
+            <Frame BorderColor="LightGray" CornerRadius="10" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Service Operations" FontSize="18" FontAttributes="Bold"/>
+
+                    <Button 
+                        x:Name="CheckAuthButton"
+                        Text="Check Authentication Status"
+                        Clicked="OnCheckAuthClicked"
+                        IsEnabled="False"
+                        HeightRequest="50"/>
+
+                    <Button 
+                        x:Name="GetTokenButton"
+                        Text="Get Access Token"
+                        Clicked="OnGetTokenClicked"
+                        IsEnabled="False"
+                        HeightRequest="50"/>
+
+                    <Button 
+                        x:Name="LogoutButton"
+                        Text="Logout (Clear Tokens)"
+                        Clicked="OnLogoutClicked"
+                        IsEnabled="False"
+                        BackgroundColor="#D83B01"
+                        TextColor="White"
+                        HeightRequest="50"/>
+                </VerticalStackLayout>
+            </Frame>
+
+            <!-- Results Display -->
+            <Frame BorderColor="LightGray" CornerRadius="10" Padding="15">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Results" FontSize="18" FontAttributes="Bold"/>
+
+                    <ScrollView HeightRequest="200">
+                        <Label 
+                            x:Name="ResultsLabel"
+                            Text="Connect to service and perform operations..."
+                            FontSize="12"
+                            LineBreakMode="WordWrap"/>
+                    </ScrollView>
+
+                    <Button 
+                        x:Name="CopyButton"
+                        Text="Copy to Clipboard"
+                        Clicked="OnCopyClicked"
+                        HeightRequest="40"/>
+                </VerticalStackLayout>
+            </Frame>
+
+        </VerticalStackLayout>
+    </ScrollView>
+
+</ContentPage>
