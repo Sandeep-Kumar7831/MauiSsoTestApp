@@ -14,20 +14,12 @@ namespace MauiSsoTestApp
         private readonly IOidcAuthService? _authService;
         private readonly ITokenStore _tokenStore;
 
-        public MainPage(ITokenStore tokenStore)
+        // FIXED: Inject IOidcAuthService via constructor
+        public MainPage(ITokenStore tokenStore, IOidcAuthService? authService = null)
         {
             InitializeComponent();
             _tokenStore = tokenStore;
-
-            // Try to get auth service from DI (may be null if not registered)
-            try
-            {
-                _authService = Handler?.MauiContext?.Services?.GetService<IOidcAuthService>();
-            }
-            catch
-            {
-                // Service not registered, will be null
-            }
+            _authService = authService; // Will be null if not registered
 
 #if ANDROID
             InitializeServiceClient();
@@ -150,9 +142,9 @@ namespace MauiSsoTestApp
             if (_authService == null)
             {
                 await DisplayAlert("Info",
-                    "IOidcAuthService is not registered. Please uncomment the registration in:\n\n" +
-                    "1. Library: Extensions/SsoServiceExtensions.cs\n" +
-                    "2. App: MauiProgram.cs",
+                    "IOidcAuthService is not registered. Please check:\n\n" +
+                    "1. MauiProgram.cs - ensure AddSingleton<IOidcAuthService, OidcAuthService>() is uncommented\n" +
+                    "2. Library configuration is correct",
                     "OK");
                 return;
             }

@@ -27,11 +27,13 @@ namespace MauiSsoTestApp
                 config.Scope = "openid email profile";
                 config.EnableAndroidService = true;
             });
+
+            // Register services - MAKE SURE THESE ARE REGISTERED
             builder.Services.AddSingleton<IOidcAuthService, OidcAuthService>();
             builder.Services.AddSingleton<ITokenStore, TokenStore>();
 
-            // Register Pages
-            builder.Services.AddSingleton<MainPage>();
+            // Register Pages - MainPage will receive IOidcAuthService via DI
+            builder.Services.AddTransient<MainPage>();
 
 #if DEBUG
             builder.Logging.AddDebug();
