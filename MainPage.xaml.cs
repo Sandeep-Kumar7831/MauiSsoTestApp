@@ -220,7 +220,8 @@ namespace MauiSsoTestApp
                     return;
                 }
 
-                var accessToken = _serviceClient.GetAccessToken();
+                 var accessToken = _serviceClient.GetAccessToken();
+                //var accessToken = _tokenStore.GetAccessToken();
 
                 if (!string.IsNullOrEmpty(accessToken))
                 {

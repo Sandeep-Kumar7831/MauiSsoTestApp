@@ -30,7 +30,15 @@ namespace MauiSsoTestApp
 
             // Register services - MAKE SURE THESE ARE REGISTERED
             builder.Services.AddSingleton<IOidcAuthService, OidcAuthService>();
-            builder.Services.AddSingleton<ITokenStore, TokenStore>();
+            builder.Services.AddSingleton<ITokenStore>(sp =>
+            {
+                var context = Android.App.Application.Context;
+                if (context == null)
+                    throw new InvalidOperationException("Android Application Context is null");
+
+                System.Diagnostics.Debug.WriteLine("SsoServiceExtensions: Registering SharedTokenStore");
+                return new SharedTokenStore(context);
+            });
 
             // Register Pages - MainPage will receive IOidcAuthService via DI
             builder.Services.AddTransient<MainPage>();
