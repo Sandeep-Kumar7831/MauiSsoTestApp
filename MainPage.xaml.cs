@@ -13,13 +13,15 @@ namespace MauiSsoTestApp
 #endif
         private readonly IOidcAuthService? _authService;
         private readonly ITokenStore _tokenStore;
+        private readonly IDPoPJwkManager? _dpopJwkManager;
 
-        // FIXED: Inject IOidcAuthService via constructor
-        public MainPage(ITokenStore tokenStore, IOidcAuthService? authService = null)
+        // Inject DPoP JWK Manager
+        public MainPage(ITokenStore tokenStore, IOidcAuthService? authService = null, IDPoPJwkManager? dpopJwkManager = null)
         {
             InitializeComponent();
             _tokenStore = tokenStore;
-            _authService = authService; // Will be null if not registered
+            _authService = authService;
+            _dpopJwkManager = dpopJwkManager;
 
 #if ANDROID
             InitializeServiceClient();
@@ -27,6 +29,45 @@ namespace MauiSsoTestApp
             ServiceStatusLabel.Text = "Service only available on Android";
             ConnectButton.IsEnabled = false;
 #endif
+
+            // Show DPoP status
+            ShowDPoPStatus();
+        }
+
+        private async void ShowDPoPStatus()
+        {
+            try
+            {
+                if (_dpopJwkManager == null)
+                {
+                    AppendResult("❌ DPoP Manager not available");
+                    return;
+                }
+
+                var jwk = await _dpopJwkManager.GetOrCreateJwkAsync();
+
+                if (!string.IsNullOrEmpty(jwk))
+                {
+                    AppendResult("✅ DPoP Initialized Successfully");
+                    AppendResult($"JWK Type: RS256");
+                    AppendResult($"JWK Length: {jwk.Length} chars");
+
+                    // Show JWK preview
+                    var jwkPreview = jwk.Length > 100
+                        ? $"{jwk.Substring(0, 50)}...{jwk.Substring(jwk.Length - 30)}"
+                        : jwk;
+                    AppendResult($"JWK: {jwkPreview}");
+                }
+                else
+                {
+                    AppendResult("⚠️ DPoP JWK is empty");
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendResult($"❌ DPoP Error: {ex.Message}");
+                System.Diagnostics.Debug.WriteLine($"DPoP Error: {ex.StackTrace}");
+            }
         }
 
 #if ANDROID
@@ -34,7 +75,6 @@ namespace MauiSsoTestApp
         {
             try
             {
-                // Get Android context - try multiple methods
                 Context? context = null;
 
                 if (Platform.CurrentActivity != null)
@@ -52,7 +92,6 @@ namespace MauiSsoTestApp
                 }
 
                 _serviceClient = new SsoServiceClient(context);
-
                 _serviceClient.ConnectionChanged += OnServiceConnectionChanged;
             }
             catch (Exception ex)
@@ -142,9 +181,7 @@ namespace MauiSsoTestApp
             if (_authService == null)
             {
                 await DisplayAlert("Info",
-                    "IOidcAuthService is not registered. Please check:\n\n" +
-                    "1. MauiProgram.cs - ensure AddSingleton<IOidcAuthService, OidcAuthService>() is uncommented\n" +
-                    "2. Library configuration is correct",
+                    "IOidcAuthService is not registered. Please check MauiProgram.cs configuration.",
                     "OK");
                 return;
             }
@@ -154,18 +191,27 @@ namespace MauiSsoTestApp
                 LoginButton.IsEnabled = false;
                 LoginButton.Text = "Logging in...";
 
+                AppendResult("🔐 Starting login with DPoP...");
+
                 var result = await _authService.LoginAsync();
 
                 if (result.IsSuccess)
                 {
-                    await DisplayAlert("Success", "Login successful! Tokens saved to service.", "OK");
-                    AppendResult($"Login successful at {DateTime.Now:HH:mm:ss}");
+                    await DisplayAlert("Success", "Login successful! Tokens saved with DPoP.", "OK");
+                    AppendResult($"✅ Login successful at {DateTime.Now:HH:mm:ss}");
+                    AppendResult($"Access Token Length: {result.AccessToken?.Length ?? 0}");
 
-                    // If connected, check auth status
+                    // Show DPoP proof status
+                    var dpopProof = _tokenStore.GetDPoPJwk();
+                    if (!string.IsNullOrEmpty(dpopProof))
+                    {
+                        AppendResult("✅ DPoP JWK saved in secure storage");
+                    }
+
                     if (_serviceClient?.IsConnected ?? false)
                     {
                         bool isAuth = _serviceClient.IsAuthenticated();
-                        AppendResult($"Service auth status: {isAuth}");
+                        AppendResult($"Service auth status: {(isAuth ? "✅ Authenticated" : "❌ Not Authenticated")}");
                     }
                 }
                 else
@@ -173,11 +219,13 @@ namespace MauiSsoTestApp
                     await DisplayAlert("Error",
                         $"Login failed:\n{result.Error}\n{result.ErrorDescription}",
                         "OK");
+                    AppendResult($"❌ Login failed: {result.Error}");
                 }
             }
             catch (Exception ex)
             {
                 await DisplayAlert("Error", $"Login exception: {ex.Message}", "OK");
+                AppendResult($"❌ Login exception: {ex.Message}");
             }
             finally
             {
@@ -199,9 +247,15 @@ namespace MauiSsoTestApp
                 bool isAuth = _serviceClient.IsAuthenticated();
                 AppendResult($"Authentication Status: {(isAuth ? "✅ Authenticated" : "❌ Not Authenticated")}");
 
-                if (!isAuth)
+                // Check DPoP JWK status
+                var dpopJwk = _tokenStore.GetDPoPJwk();
+                if (!string.IsNullOrEmpty(dpopJwk))
                 {
-                    AppendResult("Hint: Use 'Perform Login' button to authenticate");
+                    AppendResult($"✅ DPoP JWK present (length: {dpopJwk.Length})");
+                }
+                else
+                {
+                    AppendResult("⚠️ DPoP JWK not found");
                 }
             }
             catch (Exception ex)
@@ -220,8 +274,7 @@ namespace MauiSsoTestApp
                     return;
                 }
 
-                 var accessToken = _serviceClient.GetAccessToken();
-                //var accessToken = _tokenStore.GetAccessToken();
+                var accessToken = _serviceClient.GetAccessToken();
 
                 if (!string.IsNullOrEmpty(accessToken))
                 {
@@ -229,11 +282,11 @@ namespace MauiSsoTestApp
                         ? $"{accessToken.Substring(0, 50)}...{accessToken.Substring(accessToken.Length - 30)}"
                         : accessToken;
 
-                    AppendResult($"Access Token Retrieved:\n{preview}\n(Length: {accessToken.Length})");
+                    AppendResult($"✅ Access Token Retrieved:\n{preview}\n(Length: {accessToken.Length})");
                 }
                 else
                 {
-                    AppendResult("No access token available. Please login first.");
+                    AppendResult("⚠️ No access token available. Please login first.");
                 }
             }
             catch (Exception ex)
@@ -253,13 +306,20 @@ namespace MauiSsoTestApp
                 }
 
                 bool confirm = await DisplayAlert("Confirm",
-                    "This will clear all tokens from the service. Continue?",
+                    "This will clear all tokens and DPoP keys. Continue?",
                     "Yes", "No");
 
                 if (confirm)
                 {
                     _serviceClient.Logout();
-                    AppendResult("Logged out successfully. All tokens cleared.");
+                    AppendResult("✅ Logged out successfully. All tokens and DPoP keys cleared.");
+
+                    // Reset DPoP
+                    if (_dpopJwkManager != null)
+                    {
+                        await _dpopJwkManager.ResetJwkAsync();
+                        AppendResult("✅ DPoP JWK reset");
+                    }
                 }
             }
             catch (Exception ex)
@@ -295,11 +355,6 @@ namespace MauiSsoTestApp
         protected override void OnDisappearing()
         {
             base.OnDisappearing();
-#if ANDROID
-            // Optional: Disconnect when page closes
-            // Uncomment if you want to disconnect when navigating away
-            // _serviceClient?.Disconnect();
-#endif
         }
     }
 }
